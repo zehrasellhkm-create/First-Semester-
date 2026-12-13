@@ -5,7 +5,7 @@
 | Дисциплина | Б1.В.ДЭ.01.02.02 · РИС и Web |
 | Студент | Хаким Зохра Салсабиль |
 | Группа | ТРИС-2-23 |
-| Дата | ________ |
+| Дата | 14.12.2026 |
 | № ЛР | 10 |
 | Тема работы | API и PostgreSQL (EF Core) |
 | Тема проекта | Система управления заявками на допуск в лабораторию |
@@ -51,12 +51,14 @@ SELECT * FROM access_requests ORDER BY created_at DESC;
 
 ## 3. Доказательство успеха: рестарт-тест
 
+Стенд: PostgreSQL 18 (порт 5434), база `lab_access`, миграция `20261213210035_InitialCreate` применена (`dotnet ef database update` → Done).
+
 | Шаг | Факт |
 |---|---|
-| POST в Swagger (`X-User-Id: 1`) → 201 | id = ____, number = ________, title = ________________ |
-| Ctrl+C, снова `dotnet run` | |
-| `GET /api/access-requests/{id}` | 200, те же id, number, title, status |
-| `SELECT id, number, title, status FROM access_requests WHERE id = ____;` | та же строка |
+| POST через экран Vue (вошёл `student`) → 201 | id = 1, number = ДОП-101, title = «Допуск к стенду по микроконтроллерам» |
+| Ctrl+C, снова `dotnet run` | «Application is shutting down…», затем «Now listening on: http://localhost:5000» |
+| Список после рестарта (обновили страницу) | та же заявка: id = 1, ДОП-101, статус InProgress |
+| `SELECT id, number, title, status FROM access_requests WHERE id = 1;` (pgAdmin, база `lab_access`) | 1, ДОП-101, «Допуск к стенду по микроконтроллерам» |
 
 Скрин: ответ GET после рестарта и строка SELECT.
 

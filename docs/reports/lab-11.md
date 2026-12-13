@@ -5,7 +5,7 @@
 | Дисциплина | Б1.В.ДЭ.01.02.02 · РИС и Web |
 | Студент | Хаким Зохра Салсабиль |
 | Группа | ТРИС-2-23 |
-| Дата | ________ |
+| Дата | 14.12.2026 |
 | № ЛР | 11 |
 | Тема работы | Вход и доступ |
 | Тема проекта | Система управления заявками на допуск в лабораторию |
@@ -30,8 +30,8 @@
 
 | Что проверяли | Как | Результат |
 |---|---|---|
-| Вход `student` | экран `/login`, Network `POST /api/auth/login` → 200, `Set-Cookie: lab_access_auth` | |
-| Создание после входа | `POST /api/access-requests` → 201 | |
+| Вход `student` | Swagger и экран `/login`, `POST /api/auth/login` → 200 | 200, «Студент Иванов И. И.», role Student |
+| Создание после входа | экран Vue, Network `POST /api/access-requests` → 201 | 201, id = 1, ДОП-101 |
 | Hash в базе | `SELECT login, password_hash FROM users;` → `AQAAAAIAAYag…` | |
 | XSS | описание `<script>alert(1)</script>` → на экране текст, диалога нет | |
 
@@ -39,8 +39,8 @@
 
 | Отказ | Ожидание | Факт |
 |---|---|---|
-| `POST /api/access-requests` без входа | 401 | |
-| `engineer2` → `PATCH /api/access-requests/{id}/status` заявки, назначенной `engineer` | 403 | |
+| `GET /api/access-requests` без входа (Swagger, после «Выйти») | 401 | 401 Unauthorized |
+| `engineer2` → `GET /api/access-requests/1` (заявка назначена `engineer`) | 403 | 403 «Нет доступа», detail «Это не ваша заявка» |
 | Вход с неверным паролем | 401 «Неверный логин или пароль» | |
 
 Коллекция Postman (запросы 01, 02, 09, 11, 14) проверяет 401 и 403 автоматически.
