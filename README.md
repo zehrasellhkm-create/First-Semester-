@@ -131,3 +131,20 @@ DELETE нет. Назначение и смена статуса — два ра
 
 Отчёт: docs/reports/lab-08.md
 
+
+## ЛР9: PostgreSQL и SQL
+
+Папка `db`: `schema.sql` (таблицы `laboratories`, `users`, `access_requests`, PK, FK, CHECK четырёх статусов, индексы), `seed.sql` (3 лаборатории, 4 пользователя, заявки во всех четырёх статусах), `queries.sql` (фильтр, сортировка, JOIN, GROUP BY, проверка CHECK).
+
+```
+createdb lab_access_sql
+psql -d lab_access_sql -f db/schema.sql
+psql -d lab_access_sql -f db/seed.sql
+psql -d lab_access_sql -f db/queries.sql
+```
+
+Повторный запуск: `schema.sql` в начале удаляет только свои учебные таблицы (`DROP TABLE IF EXISTS … CASCADE`).
+
+Пароль PostgreSQL — тот, что задали при установке PostgreSQL, в файл не кладём.
+
+Отчёт: docs/reports/lab-09.md
