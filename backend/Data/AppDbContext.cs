@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace LabAccess.Api.Data;
 
 // DbContext — «какие таблицы видит программа».
+// Строки — varchar(n) через HasMaxLength, как в db/schema.sql (Issue 9.1).
 // Имена таблиц и столбцов заданы явно, чтобы совпадать с db/schema.sql (snake_case):
 //   C# Id -> id, LaboratoryId -> laboratory_id, CreatedAt -> created_at,
 //   CreatedByUserId -> created_by_user_id, AssigneeUserId -> assignee_user_id, PasswordHash -> password_hash
@@ -24,7 +25,7 @@ public class AppDbContext : DbContext
             e.ToTable("laboratories");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).HasColumnName("id");
-            e.Property(x => x.Name).HasColumnName("name").IsRequired();
+            e.Property(x => x.Name).HasColumnName("name").HasMaxLength(100).IsRequired();
             e.HasIndex(x => x.Name).IsUnique();
 
             // Справочник лабораторий (как в db/seed.sql)
@@ -40,10 +41,10 @@ public class AppDbContext : DbContext
                 t.HasCheckConstraint("users_role_check", "role IN ('Student', 'Head', 'Engineer')"));
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).HasColumnName("id");
-            e.Property(x => x.Login).HasColumnName("login").IsRequired();
-            e.Property(x => x.FullName).HasColumnName("full_name").IsRequired();
-            e.Property(x => x.Role).HasColumnName("role").IsRequired();
-            e.Property(x => x.PasswordHash).HasColumnName("password_hash").IsRequired();
+            e.Property(x => x.Login).HasColumnName("login").HasMaxLength(50).IsRequired();
+            e.Property(x => x.FullName).HasColumnName("full_name").HasMaxLength(150).IsRequired();
+            e.Property(x => x.Role).HasColumnName("role").HasMaxLength(20).IsRequired();
+            e.Property(x => x.PasswordHash).HasColumnName("password_hash").HasMaxLength(255).IsRequired();
             e.HasIndex(x => x.Login).IsUnique();
 
             // Учебные пользователи. Пароль у всех Passw0rd!, в базе только hash
@@ -65,16 +66,16 @@ public class AppDbContext : DbContext
             {
                 t.HasCheckConstraint("access_requests_status_check",
                     "status IN ('New', 'InProgress', 'Closed', 'Cancelled')");
-                t.HasCheckConstraint("access_requests_title_check", "char_length(title) BETWEEN 5 AND 80");
-                t.HasCheckConstraint("access_requests_description_check", "char_length(description) BETWEEN 10 AND 500");
+                t.HasCheckConstraint("access_requests_title_check", "char_length(title) >= 5");
+                t.HasCheckConstraint("access_requests_description_check", "char_length(description) >= 10");
             });
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).HasColumnName("id");
-            e.Property(x => x.Number).HasColumnName("number").IsRequired();
-            e.Property(x => x.Title).HasColumnName("title").IsRequired();
-            e.Property(x => x.Description).HasColumnName("description").IsRequired();
+            e.Property(x => x.Number).HasColumnName("number").HasMaxLength(20).IsRequired();
+            e.Property(x => x.Title).HasColumnName("title").HasMaxLength(80).IsRequired();
+            e.Property(x => x.Description).HasColumnName("description").HasMaxLength(500).IsRequired();
             e.Property(x => x.LaboratoryId).HasColumnName("laboratory_id");
-            e.Property(x => x.Status).HasColumnName("status").IsRequired();
+            e.Property(x => x.Status).HasColumnName("status").HasMaxLength(20).IsRequired();
             e.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamptz");
             e.Property(x => x.CreatedByUserId).HasColumnName("created_by_user_id");
             e.Property(x => x.AssigneeUserId).HasColumnName("assignee_user_id");

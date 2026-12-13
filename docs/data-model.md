@@ -19,10 +19,10 @@
 | Поле | Тип | Ключ | Пояснение |
 |---|---|---|---|
 | `id` | integer | PK | машинный идентификатор, ставит сервер |
-| `number` | text | — | человеческий номер, например «ДОП-104», ставит сервер |
-| `title` | text (5–80) | — | заголовок |
-| `description` | text (10–500) | — | описание |
-| `status` | text | — | New, InProgress, Closed, Cancelled |
+| `number` | varchar(20) | — | человеческий номер, например «ДОП-104», ставит сервер |
+| `title` | varchar(80), не короче 5 | — | заголовок |
+| `description` | varchar(500), не короче 10 | — | описание |
+| `status` | varchar(20) | — | New, InProgress, Closed, Cancelled |
 | `laboratoryId` | integer | FK → Laboratory.id | лаборатория |
 | `createdByUserId` | integer | FK → User.id | кто создал (студент) |
 | `assigneeUserId` | integer, NULL | FK → User.id | исполнитель; при создании пустой |
@@ -32,16 +32,17 @@
 | Поле | Тип | Ключ |
 |---|---|---|
 | `id` | integer | PK |
-| `name` | text | — |
+| `name` | varchar(100) | — |
 
 ### User (пользователь)
 
 | Поле | Тип | Ключ | Пояснение |
 |---|---|---|---|
 | `id` | integer | PK | |
-| `login` | text | — | уникальный |
-| `fullName` | text | — | |
-| `role` | text | — | Student, Engineer, Head |
+| `login` | varchar(50) | — | уникальный |
+| `fullName` | varchar(150) | — | |
+| `role` | varchar(20) | — | Student, Engineer, Head |
+| `passwordHash` | varchar(255) | — | hash пароля (ЛР11), не пароль |
 
 `id` и `number` — разные поля: `id` используется в адресах (`/api/access-requests/17`), `number` показывается человеку.
 
