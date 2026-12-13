@@ -1,0 +1,11 @@
+@host = http://localhost:5000
+
+### Liveness: процесс запущен и отвечает
+GET {{host}}/health
+
+### Имя приложения и среда
+GET {{host}}/info
+
+### Тестовый GET (пока пустой массив)
+GET {{host}}/api/access-requests
+Accept: application/json
