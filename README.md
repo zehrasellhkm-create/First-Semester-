@@ -4,7 +4,7 @@
 - **Группа:** ТРИС-2-23
 - **Тема:** Система управления заявками на допуск в лабораторию
 - **Статус темы:** ждём утверждения
-- **Стек:** Vue 3 + ASP.NET Core + PostgreSQL (код позже)
+- **Стек:** Vue 3 (frontend) + ASP.NET Core (backend) + PostgreSQL (позже, ЛР10)
 
 ## Документация
 
@@ -75,3 +75,31 @@ API-модуль: frontend/src/api/tickets.js (getTickets, createTicket). Реж
 Состояния списка: загрузка, пусто, данные, ошибка. Отказы: 400 (Проверьте поля), 500 (Сервер не смог обработать запрос), нет связи.
 
 Отчёт: docs/reports/lab-06.md
+
+## ЛР7: каркас Web API (backend)
+
+Проект ASP.NET Core Web API (.NET 8) в папке `backend`, рядом с `frontend` и `docs`.
+
+Нужен .NET SDK 8 или новее (проверка: `dotnet --version`).
+
+```
+cd backend
+dotnet run
+```
+
+- Порт: **5000** (как в схеме ЛР2, задан в `backend/Properties/launchSettings.json`)
+- Swagger: http://localhost:5000/swagger (только в режиме Development)
+- Проверка доступности: http://localhost:5000/health → `ok`
+- Информация: http://localhost:5000/info → имя приложения и среда
+- Тестовый GET: http://localhost:5000/api/access-requests → `[]`
+
+Структура backend: `Controllers` (TicketsController), `Services` (TicketService), `Models` (AccessRequest), `Data` (InMemoryStore). TicketService и хранилище зарегистрированы в DI (`Program.cs`).
+
+> **Данные заявок пока в памяти, после перезапуска пропадут.** После Ctrl+C и нового `dotnet run` список пустой.
+>
+> **/health — только доступность процесса (liveness).** Успешный /health не означает, что заявки создаются: создание заявки (POST) появится в ЛР8.
+
+Клиент Vue к серверу пока не подключён, CORS не настроен (стыковка в ЛР12). Папки `bin` и `obj` не входят в Git.
+
+Отчёт: docs/reports/lab-07.md
+
