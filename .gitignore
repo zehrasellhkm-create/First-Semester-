@@ -1,1 +1,19 @@
+# Секреты: настоящие .env и локальные настройки не коммитим (пример — frontend/.env.example)
 .env
+*.local
+appsettings.*.local.json
+
+# Сборка и зависимости
+bin/
+obj/
+node_modules/
+dist/
+
+# Дампы базы
+*.dump
+*.backup
+dump*.sql
+
+.DS_Store
+.vs/
+.idea/
