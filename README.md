@@ -148,3 +148,21 @@ psql -d lab_access_sql -f db/queries.sql
 Пароль PostgreSQL — тот, что задали при установке PostgreSQL, в файл не кладём.
 
 Отчёт: docs/reports/lab-09.md
+
+## ЛР10: API и PostgreSQL (EF Core)
+
+Сервер больше не хранит заявки в памяти: `TicketService` работает с PostgreSQL через EF Core (`backend/Data/AppDbContext.cs`). Маршруты, JSON и коды — как в ЛР8. Кто вызывает — пока заголовок `X-User-Id`.
+
+1. Создать базу приложения: `createdb lab_access`
+2. Строка подключения — локальный секрет, не в Git:
+   ```
+   cd backend
+   dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=lab_access;Username=postgres;Password=ВАШ_ПАРОЛЬ"
+   ```
+   Пароль — тот, что задали при установке PostgreSQL. В `appsettings.json` ключ пустой.
+3. Миграции (папка `backend/Migrations` в Git): `dotnet tool install --global dotnet-ef --version 8.*`, затем `dotnet ef database update`
+4. `dotnet run`
+
+> **Данные заявок теперь в PostgreSQL:** после перезапуска API заявка на месте. (В ЛР7–ЛР8 данные были в памяти и пропадали.)
+
+Отчёт: docs/reports/lab-10.md

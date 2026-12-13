@@ -2,7 +2,8 @@ using LabAccess.Api.Models;
 
 namespace LabAccess.Api.Dtos;
 
-// Ответ для чтения (один вид для списка, одной записи, создания и PATCH)
+// Ответ для чтения (один вид для списка, одной записи, создания и PATCH).
+// JSON тот же, что в ЛР8, плюс createdAt.
 public class AccessRequestResponse
 {
     public int Id { get; set; }
@@ -11,6 +12,7 @@ public class AccessRequestResponse
     public int LaboratoryId { get; set; }
     public string Description { get; set; } = "";
     public string Status { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
     public int? CreatedByUserId { get; set; }
     public int? AssigneeUserId { get; set; }
 
@@ -22,6 +24,7 @@ public class AccessRequestResponse
         LaboratoryId = item.LaboratoryId,
         Description = item.Description,
         Status = item.Status,
+        CreatedAt = item.CreatedAt,
         CreatedByUserId = item.CreatedByUserId,
         AssigneeUserId = item.AssigneeUserId
     };

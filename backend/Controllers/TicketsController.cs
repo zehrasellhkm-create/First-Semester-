@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace LabAccess.Api.Controllers;
 
 // Тонкий контроллер: принял JSON, вызвал сервис, вернул код.
+// ЛР10: методы асинхронные (сервис ходит в PostgreSQL), маршруты, JSON и коды как в ЛР8.
 // Правил процесса здесь нет — они в TicketService.
 // [ApiController]: некорректный DTO автоматически даёт 400 (ProblemDetails).
 [ApiController]
@@ -24,18 +25,18 @@ public class TicketsController : ControllerBase
     // GET /api/access-requests -> 200 и массив (пустой список — тоже 200 и [])
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<AccessRequestResponse>), StatusCodes.Status200OK)]
-    public ActionResult<IEnumerable<AccessRequestResponse>> GetAll()
+    public async Task<ActionResult<IEnumerable<AccessRequestResponse>>> GetAll()
     {
-        return Ok(_service.GetAll());
+        return Ok(await _service.GetAllAsync());
     }
 
     // GET /api/access-requests/{id} -> 200 или 404
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(AccessRequestResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public ActionResult<AccessRequestResponse> GetById(int id)
+    public async Task<ActionResult<AccessRequestResponse>> GetById(int id)
     {
-        var item = _service.GetById(id);
+        var item = await _service.GetByIdAsync(id);
         if (item == null)
             return Problem(statusCode: 404, title: "Не найдено", detail: $"Заявка {id} не найдена");
         return Ok(item);
@@ -46,13 +47,13 @@ public class TicketsController : ControllerBase
     [ProducesResponseType(typeof(AccessRequestResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public ActionResult<AccessRequestResponse> Create(
+    public async Task<ActionResult<AccessRequestResponse>> Create(
         [FromBody] CreateAccessRequestRequest dto,
         [FromHeader(Name = "X-User-Id")] int? userId)
     {
         try
         {
-            var result = _service.Create(dto, userId);
+            var result = await _service.CreateAsync(dto, userId);
             if (result.Kind != ResultKind.Ok)
                 return ToProblem(result);
 
@@ -74,9 +75,9 @@ public class TicketsController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public ActionResult<AccessRequestResponse> Assign(int id, [FromBody] AssignRequest dto)
+    public async Task<ActionResult<AccessRequestResponse>> Assign(int id, [FromBody] AssignRequest dto)
     {
-        var result = _service.Assign(id, dto.AssigneeUserId!.Value);
+        var result = await _service.AssignAsync(id, dto.AssigneeUserId!.Value);
         return result.Kind == ResultKind.Ok ? Ok(result.Value) : ToProblem(result);
     }
 
@@ -87,12 +88,12 @@ public class TicketsController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public ActionResult<AccessRequestResponse> ChangeStatus(
+    public async Task<ActionResult<AccessRequestResponse>> ChangeStatus(
         int id,
         [FromBody] ChangeStatusRequest dto,
         [FromHeader(Name = "X-User-Id")] int? userId)
     {
-        var result = _service.ChangeStatus(id, dto.Status!, userId);
+        var result = await _service.ChangeStatusAsync(id, dto.Status!, userId);
         return result.Kind == ResultKind.Ok ? Ok(result.Value) : ToProblem(result);
     }
 

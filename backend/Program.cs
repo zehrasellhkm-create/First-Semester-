@@ -1,6 +1,7 @@
 using LabAccess.Api.Data;
 using LabAccess.Api.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -54,13 +55,22 @@ builder.Services.AddProblemDetails();
 // Учебный сбой: секция "Training" (включается только в appsettings.Development.json)
 builder.Services.Configure<TrainingOptions>(builder.Configuration.GetSection("Training"));
 
-// DI: один общий список в памяти на всё приложение (singleton),
-// все запросы видят одни и те же данные.
-builder.Services.AddSingleton<InMemoryStore>();
-// Регистрирую TicketService, чтобы контроллер не делал new
-builder.Services.AddSingleton<TicketService>();
+// ЛР10: PostgreSQL через EF Core. Строка подключения — ключ ConnectionStrings:Default.
+// Настоящее значение (с паролем) лежит в user-secrets, не в Git. См. README.
+var connectionString = builder.Configuration.GetConnectionString("Default");
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+
+// Сервис — scoped: на каждый запрос свой AppDbContext.
+// Регистрирую TicketService, чтобы контроллер не делал new.
+builder.Services.AddScoped<TicketService>();
 
 var app = builder.Build();
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    app.Logger.LogWarning("Строка подключения ConnectionStrings:Default не задана. " +
+        "Задайте её через dotnet user-secrets (см. README), иначе запросы к заявкам упадут.");
+}
 
 // Любое необработанное исключение -> безопасный 500 ProblemDetails без stack trace
 // (в том числе в Development, чтобы клиент никогда не видел стек)

@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "ЛР8 · Заявки на допуск в лабораторию",
-    "description": "Запускать по порядку (Run collection) на только что запущенном сервере: cd backend, dotnet run. Базовый адрес — переменная baseUrl (http://localhost:5000). Кто вызывает — заголовок X-User-Id.",
+    "name": "ЛР10 · Заявки на допуск в лабораторию (PostgreSQL)",
+    "description": "Запускать по порядку (Run collection). Данные в PostgreSQL; requestId берётся из ответа POST: cd backend, dotnet run. Базовый адрес — переменная baseUrl (http://localhost:5000). Кто вызывает — заголовок X-User-Id.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -45,7 +45,7 @@
           },
           {
             "key": "X-User-Id",
-            "value": "3"
+            "value": "1"
           }
         ],
         "url": {
@@ -240,7 +240,7 @@
           },
           {
             "key": "X-User-Id",
-            "value": "5"
+            "value": "3"
           }
         ],
         "url": {
@@ -301,7 +301,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"assigneeUserId\": 5\n}",
+          "raw": "{\n  \"assigneeUserId\": 3\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -316,7 +316,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"Код ответа 200\", function () { pm.response.to.have.status(200); });",
-              "pm.test(\"assigneeUserId = 5, статус не изменился\", function () { const b = pm.response.json(); pm.expect(b.assigneeUserId).to.eql(5); pm.expect(b.status).to.eql(\"New\"); });"
+              "pm.test(\"assigneeUserId = 3, статус не изменился\", function () { const b = pm.response.json(); pm.expect(b.assigneeUserId).to.eql(3); pm.expect(b.status).to.eql(\"New\"); });"
             ]
           }
         }
@@ -333,7 +333,7 @@
           },
           {
             "key": "X-User-Id",
-            "value": "7"
+            "value": "4"
           }
         ],
         "url": {
@@ -381,7 +381,7 @@
           },
           {
             "key": "X-User-Id",
-            "value": "5"
+            "value": "3"
           }
         ],
         "url": {
@@ -430,7 +430,7 @@
           },
           {
             "key": "X-User-Id",
-            "value": "5"
+            "value": "3"
           }
         ],
         "url": {

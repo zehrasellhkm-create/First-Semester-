@@ -3,16 +3,13 @@
 ### Liveness: процесс запущен и отвечает
 GET {{host}}/health
 
-### Имя приложения и среда
-GET {{host}}/info
-
-### Список заявок (200, [] если пусто)
+### Список заявок из PostgreSQL (200, [] если пусто)
 GET {{host}}/api/access-requests
 
-### Создать заявку (201)
+### Создать заявку (201). X-User-Id: 1 — учебный студент
 POST {{host}}/api/access-requests
 Content-Type: application/json
-X-User-Id: 3
+X-User-Id: 1
 
 {
   "title": "Допуск к стенду по микроконтроллерам",
@@ -20,38 +17,21 @@ X-User-Id: 3
   "description": "Нужен допуск на 3 занятия для выполнения ЛР"
 }
 
-### Короткий title (400)
-POST {{host}}/api/access-requests
-Content-Type: application/json
-
-{
-  "title": "abc",
-  "laboratoryId": 2,
-  "description": "Нужен допуск на 3 занятия для выполнения ЛР"
-}
-
-### Одна заявка (200)
+### Одна заявка (после рестарта API — та же)
 GET {{host}}/api/access-requests/1
 
 ### Несуществующий id (404)
 GET {{host}}/api/access-requests/999999
 
-### Статус без исполнителя (409)
-PATCH {{host}}/api/access-requests/1/status
-Content-Type: application/json
-X-User-Id: 5
-
-{ "status": "InProgress" }
-
-### Назначить исполнителя (200)
+### Назначить инженера (id 3)
 PATCH {{host}}/api/access-requests/1/assignee
 Content-Type: application/json
 
-{ "assigneeUserId": 5 }
+{ "assigneeUserId": 3 }
 
 ### Назначенный инженер берёт в работу (200)
 PATCH {{host}}/api/access-requests/1/status
 Content-Type: application/json
-X-User-Id: 5
+X-User-Id: 3
 
 { "status": "InProgress" }

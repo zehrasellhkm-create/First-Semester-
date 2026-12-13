@@ -1,7 +1,7 @@
 namespace LabAccess.Api.Models;
 
-// Заявка на допуск в лабораторию (главная сущность, то, что храним).
-// Поля как в docs/data-model.md.
+// Заявка на допуск в лабораторию (главная сущность).
+// Таблица access_requests, столбцы как в db/schema.sql (соответствие имён — в Data/AppDbContext.cs).
 public class AccessRequest
 {
     public int Id { get; set; }
@@ -10,11 +10,12 @@ public class AccessRequest
     public string Description { get; set; } = "";
     public int LaboratoryId { get; set; }
     public string Status { get; set; } = AccessRequestStatus.New;
-    public int? CreatedByUserId { get; set; }
-    public int? AssigneeUserId { get; set; }
+    public DateTime CreatedAt { get; set; }          // UTC, в базе timestamptz
+    public int CreatedByUserId { get; set; }
+    public int? AssigneeUserId { get; set; }         // NULL: исполнитель ещё не назначен
 }
 
-// Четыре статуса, написаны одинаково везде
+// Четыре статуса, написаны одинаково везде (C#, JSON, CHECK в PostgreSQL)
 public static class AccessRequestStatus
 {
     public const string New = "New";
