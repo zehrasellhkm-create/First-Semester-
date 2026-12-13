@@ -45,7 +45,8 @@ namespace LabAccess.Api.Migrations
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
                         .HasColumnName("description");
 
                     b.Property<int>("LaboratoryId")
@@ -54,17 +55,20 @@ namespace LabAccess.Api.Migrations
 
                     b.Property<string>("Number")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
                         .HasColumnName("number");
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
                         .HasColumnName("title");
 
                     b.HasKey("Id");
@@ -85,11 +89,11 @@ namespace LabAccess.Api.Migrations
 
                     b.ToTable("access_requests", null, t =>
                         {
-                            t.HasCheckConstraint("access_requests_description_check", "char_length(description) BETWEEN 10 AND 500");
+                            t.HasCheckConstraint("access_requests_description_check", "char_length(description) >= 10");
 
                             t.HasCheckConstraint("access_requests_status_check", "status IN ('New', 'InProgress', 'Closed', 'Cancelled')");
 
-                            t.HasCheckConstraint("access_requests_title_check", "char_length(title) BETWEEN 5 AND 80");
+                            t.HasCheckConstraint("access_requests_title_check", "char_length(title) >= 5");
                         });
                 });
 
@@ -104,7 +108,8 @@ namespace LabAccess.Api.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
                     b.HasKey("Id");
@@ -143,22 +148,26 @@ namespace LabAccess.Api.Migrations
 
                     b.Property<string>("FullName")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
                         .HasColumnName("full_name");
 
                     b.Property<string>("Login")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
                         .HasColumnName("login");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
                         .HasColumnName("password_hash");
 
                     b.Property<string>("Role")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
                         .HasColumnName("role");
 
                     b.HasKey("Id");
