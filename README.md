@@ -1,140 +1,134 @@
-# РИС и Web — Лабораторные
+# Система управления заявками на допуск в лабораторию
+
+РИС и Web — лабораторные и курсовая работа · КГЭУ · 2026/2027
 
 - **Студент:** Хаким Зохра Салсабиль
 - **Группа:** ТРИС-2-23
-- **Тема:** Система управления заявками на допуск в лабораторию
-- **Статус темы:** ждём утверждения
-- **Стек:** Vue 3 (frontend) + ASP.NET Core (backend) + PostgreSQL (позже, ЛР10)
+- **Заказчик:** учебные лаборатории кафедры КГЭУ
+- **Главный объект:** заявка на допуск (`/api/access-requests`), справочник — лаборатория (`laboratoryId`)
+- **Сценарий:** студент создаёт заявку → заведующий лабораторией назначает инженера → инженер переводит заявку в работу
 
-## Документация
+## Стек и версии
 
-### ЛР1
-- [Заявка на тему](docs/project-proposal.md)
-- [Требования](docs/lab-01-requirements.md)
+| Узел | Технология | Порт |
+|---|---|---|
+| Клиент | Vue 3 + Vite, JavaScript, vue-router (Node.js 22 LTS или новее) | http://localhost:5173 |
+| Сервер | ASP.NET Core Web API, .NET 8 (SDK 8 или новее), EF Core 8 + Npgsql | http://localhost:5000 |
+| База | PostgreSQL 16 (подойдёт 14+) | localhost:5432 |
 
-### ЛР2
-- [Архитектура](docs/architecture.md)
-- [Модель данных](docs/data-model.md)
-- [API](docs/api-contract.md)
-- [Матрица требований](docs/requirements-matrix.md)
+Браузер не подключается к PostgreSQL напрямую: только Vue → API → база.
 
-## Запуск клиента (ЛР3)
+## Развёртывание с нуля
 
-Нужен Node.js LTS.
+### 1. База данных
+
+Установить PostgreSQL и создать учебную базу `lab_access`:
 
 ```
-cd frontend
-npm install
-npm run dev
+createdb lab_access
 ```
 
-Открыть адрес, который напишет терминал (обычно http://localhost:5173).
+Пароль PostgreSQL — тот, что задали при установке PostgreSQL, в файлы репозитория его не кладём.
 
-## ЛР4: компоненты и маршруты
+### 2. Строка подключения (локальный секрет, не в Git)
 
-Маршруты клиента (Vue Router):
+```
+cd backend
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=lab_access;Username=postgres;Password=ВАШ_ПАРОЛЬ"
+```
 
-| Адрес | Экран |
-|---|---|
-| / | список заявок |
-| /new | создание заявки |
-| /login | вход |
+`user-secrets` хранится вне репозитория (в профиле пользователя). В `appsettings.json` ключ `ConnectionStrings:Default` пустой.
 
-Структура frontend/src:
+### 3. Миграции (таблицы, справочник лабораторий, учебные пользователи)
 
-- App.vue: AppHeader и router-view
-- router.js: три маршрута
-- ticketsStore.js: единственный общий массив заявок
-- components/AppHeader.vue, components/TicketTable.vue
-- pages/TicketList.vue, pages/TicketNew.vue, pages/Login.vue
+Один раз установить инструмент: `dotnet tool install --global dotnet-ef --version 8.*`
 
-Таблица получает массив через props, источник данных: ticketsStore.js.
+```
+cd backend
+dotnet ef database update
+```
 
-## ЛР5: форма и список в памяти
+Миграции лежат в `backend/Migrations`. Таблицы `laboratories`, `users`, `access_requests` совпадают с `db/schema.sql`.
 
-Форма создания (/new) добавляет заявку в общий массив в ticketsStore.js. Сервера и базы данных пока нет, список хранится только в памяти браузера.
-
-Проверки на клиенте:
-
-- title: 5–80 символов после trim
-- laboratoryId: целое число больше нуля (v-model.number)
-- description: 10–500 символов
-
-Что происходит при отправке:
-
-- корректные данные: запись со статусом New добавляется в список, открывается страница /
-- некорректные данные: запись не добавляется, под полем показывается ошибка
-- Enter не перезагружает страницу (@submit.prevent)
-- после F5 добавленные записи исчезают: это ожидаемо, сервера и БД пока нет
-
-Отчёт: docs/reports/lab-05.md
-## ЛР6: клиент API и mock
-
-API-модуль: frontend/src/api/tickets.js (getTickets, createTicket). Режим mock или fetch переключается константой USE_MOCK. Адрес API берётся из VITE_API_BASE_URL (см. frontend/.env.example).
-
-Состояния списка: загрузка, пусто, данные, ошибка. Отказы: 400 (Проверьте поля), 500 (Сервер не смог обработать запрос), нет связи.
-
-Отчёт: docs/reports/lab-06.md
-
-## ЛР7: каркас Web API (backend)
-
-Проект ASP.NET Core Web API (.NET 8) в папке `backend`, рядом с `frontend` и `docs`.
-
-Нужен .NET SDK 8 или новее (проверка: `dotnet --version`).
+### 4. Запуск сервера
 
 ```
 cd backend
 dotnet run
 ```
 
-- Порт: **5000** (как в схеме ЛР2, задан в `backend/Properties/launchSettings.json`)
-- Swagger: http://localhost:5000/swagger (только в режиме Development)
-- Проверка доступности: http://localhost:5000/health → `ok`
-- Информация: http://localhost:5000/info → имя приложения и среда
-- Тестовый GET: http://localhost:5000/api/access-requests → `[]`
+Swagger: http://localhost:5000/swagger · проверка доступности: http://localhost:5000/health
 
-Структура backend: `Controllers` (TicketsController), `Services` (TicketService), `Models` (AccessRequest), `Data` (InMemoryStore). TicketService и хранилище зарегистрированы в DI (`Program.cs`).
+### 5. Запуск клиента (второй терминал)
 
-> **Данные заявок пока в памяти, после перезапуска пропадут.** После Ctrl+C и нового `dotnet run` список пустой.
->
-> **/health — только доступность процесса (liveness).** Успешный /health не означает, что заявки создаются: создание заявки (POST) появится в ЛР8.
+```
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
 
-Клиент Vue к серверу пока не подключён, CORS не настроен (стыковка в ЛР12). Папки `bin` и `obj` не входят в Git.
+Открыть http://localhost:5173. В `.env`: `VITE_API_BASE_URL=http://localhost:5000`, `VITE_USE_MOCK=false` (mock из ЛР6 выключен).
 
-Отчёт: docs/reports/lab-07.md
+## Учебные логины
 
-## ЛР8: REST заявок на допуск
+Пароль у всех: `Passw0rd!` (учебный контур; в базе хранится только hash).
 
-Запуск как в ЛР7: `cd backend`, `dotnet run`. Базовый адрес: **http://localhost:5000**, Swagger: http://localhost:5000/swagger.
-
-Имена из ЛР2 (docs/api-contract.md): ресурс `/api/access-requests`, справочник `laboratoryId`.
-
-| Метод и путь | Успех | Отказы |
+| Логин | Роль | Что может |
 |---|---|---|
-| `POST /api/access-requests` | 201: `id`, `number`, `status: New` | 400 |
-| `GET /api/access-requests` | 200, массив или `[]` | — |
-| `GET /api/access-requests/{id}` | 200 | 404 |
-| `PATCH /api/access-requests/{id}/assignee` | 200 | 400, 404, 409 |
-| `PATCH /api/access-requests/{id}/status` | 200 | 400, 404, 409 |
+| `student` | Студент | создаёт заявку, видит свои |
+| `head` | Заведующий лабораторией | видит все, назначает инженера |
+| `engineer` | Инженер лаборатории | меняет статус назначенных ему заявок |
+| `engineer2` | Инженер лаборатории | второй инженер: для проверки 403 на чужой заявке |
 
-DELETE нет. Назначение и смена статуса — два разных PATCH.
+Вход — HTTP cookie (ASP.NET Core Cookie Authentication + PasswordHasher из ASP.NET Identity). JWT не используется. Права — `docs/role-matrix.md`.
 
-- Поля создания: `title` 5–80, `description` 10–500, `laboratoryId` целое > 0. `id`, `number`, `status: New` и пустого исполнителя задаёт сервер.
-- **Кто вызывает:** заголовок `X-User-Id` (настоящий вход в ЛР11). Статус меняет только назначенный исполнитель: `X-User-Id` = `assigneeUserId`.
-- Правила процесса (409): нельзя менять статус без исполнителя; чужой инженер не меняет статус; переходы только New → InProgress → Closed, а также New/InProgress → Cancelled; нельзя назначить исполнителя закрытой или отменённой заявке.
-- Ошибки одним видом JSON (ProblemDetails). При неожиданном сбое клиент получает 500 без stack trace, на сервере пишется одна строка лога: `CreateAccessRequest failed; laboratoryId=2; error=InvalidOperationException`.
-- Учебный сбой для проверки лога: в `backend/appsettings.Development.json` поставить `"SimulateCreateFailure": true`, перезапустить сервер, сделать успешный POST. После проверки вернуть `false`.
+## Проверка одного сценария (один id везде)
 
-> **Данные заявок пока в памяти, после перезапуска пропадут.**
+1. Войти `student` → «Создать» → заполнить форму → «Создать». В F12 → Network: `POST /api/access-requests` → **201**, в ответе `id`.
+2. В базе: `SELECT id, number, title, status, assignee_user_id FROM access_requests WHERE id = <id>;`
+3. «Выйти» → войти `head` → в строке заявки выбрать «Инженер Сидоров С. С.» → «Назначить» (`PATCH …/assignee` → 200).
+4. «Выйти» → войти `engineer` → «В работу» (`PATCH …/status` → 200, статус `InProgress`).
+5. Остановить сервер (Ctrl+C), снова `dotnet run`, обновить список — заявка на месте.
 
-**Коллекция запросов:** `docs/api-collection/access-requests.postman_collection.json`. Postman → Import → выбрать файл → Run collection. Базовый URL — переменная `baseUrl` = `http://localhost:5000`. Запускать по порядку на только что запущенном сервере. Те же запросы есть в `backend/LabAccess.Api.http`.
+Отказы: без входа `POST` → **401**; `engineer2` меняет статус чужой заявки → **403**. Подробно: `docs/acceptance-check.md`.
 
-Отчёт: docs/reports/lab-08.md
+## Что где лежит
 
+| Папка / файл | Что внутри |
+|---|---|
+| `docs/` | ЛР1–ЛР2: требования, архитектура, модель данных, API; `role-matrix.md`, `acceptance-check.md`, `known-defects.md`, `predefense-check.md`, `kursovaya-zapiska.md` |
+| `docs/reports/` | отчёты lab-05 … lab-13 |
+| `docs/api-collection/` | коллекция Postman (ЛР8–ЛР11) |
+| `frontend/` | клиент Vue (ЛР3–ЛР6, ЛР11–ЛР12) |
+| `backend/` | ASP.NET Core API (ЛР7–ЛР11), миграции EF Core |
+| `db/` | ЛР9: `schema.sql`, `seed.sql`, `queries.sql` |
 
-## ЛР9: PostgreSQL и SQL
+## API
 
-Папка `db`: `schema.sql` (таблицы `laboratories`, `users`, `access_requests`, PK, FK, CHECK четырёх статусов, индексы), `seed.sql` (3 лаборатории, 4 пользователя, заявки во всех четырёх статусах), `queries.sql` (фильтр, сортировка, JOIN, GROUP BY, проверка CHECK).
+| Метод и путь | Кто | Успех | Отказы |
+|---|---|---|---|
+| `POST /api/auth/login` | все | 200 + cookie | 400, 401 |
+| `POST /api/auth/logout` | все | 204 | — |
+| `GET /api/auth/me` | вошедший | 200 | 401 |
+| `GET /api/access-requests` | вошедший (студент — свои, инженер — назначенные, заведующий — все) | 200, массив или `[]` | 401 |
+| `GET /api/access-requests/{id}` | вошедший | 200 | 401, 403, 404 |
+| `POST /api/access-requests` | студент | 201: `id`, `number`, `status: New` | 400, 401, 403 |
+| `PATCH /api/access-requests/{id}/assignee` | заведующий | 200 | 400, 401, 403, 404, 409 |
+| `PATCH /api/access-requests/{id}/status` | назначенный инженер | 200 | 400, 401, 403, 404, 409 |
+| `GET /api/laboratories` | вошедший | 200 | 401 |
+| `GET /api/engineers` | заведующий | 200 | 401, 403 |
+
+DELETE нет. Назначение и смена статуса — два разных PATCH. Ошибки — ProblemDetails; при неожиданном сбое клиент получает 500 без stack trace, на сервере — одна строка лога.
+
+- Поля создания: `title` 5–80, `description` 10–500, `laboratoryId` — существующая лаборатория.
+- Переходы статуса: `New → InProgress → Closed`, а также `New/InProgress → Cancelled`. Без исполнителя — 409.
+- Коллекция: `docs/api-collection/access-requests.postman_collection.json` → Postman → Import → Run collection. Базовый URL — переменная `baseUrl` = `http://localhost:5000`. Те же запросы — в `backend/LabAccess.Api.http`.
+- Учебный сбой для проверки лога: в `backend/appsettings.Development.json` поставить `"SimulateCreateFailure": true`, перезапустить сервер, создать заявку. В консоли появится `CreateAccessRequest failed; laboratoryId=2; error=InvalidOperationException`. После проверки вернуть `false`.
+
+## SQL (ЛР9)
+
+Отдельная учебная база для ручных скриптов, чтобы не мешать миграциям:
 
 ```
 createdb lab_access_sql
@@ -143,46 +137,15 @@ psql -d lab_access_sql -f db/seed.sql
 psql -d lab_access_sql -f db/queries.sql
 ```
 
-Повторный запуск: `schema.sql` в начале удаляет только свои учебные таблицы (`DROP TABLE IF EXISTS … CASCADE`).
+`schema.sql` можно запускать повторно: в начале он удаляет только свои учебные таблицы. `queries.sql` работает и на базе приложения `lab_access` (имена таблиц те же).
 
-Пароль PostgreSQL — тот, что задали при установке PostgreSQL, в файл не кладём.
+## Хранение данных
 
-Отчёт: docs/reports/lab-09.md
+- **ЛР7–ЛР8:** данные заявок были в памяти, после перезапуска пропадали. `/health` — только доступность процесса (liveness), не доказывает, что заявки создаются.
+- **С ЛР10:** данные в PostgreSQL через EF Core, после перезапуска API заявки остаются.
 
-## ЛР10: API и PostgreSQL (EF Core)
+## Известные ограничения
 
-Сервер больше не хранит заявки в памяти: `TicketService` работает с PostgreSQL через EF Core (`backend/Data/AppDbContext.cs`). Маршруты, JSON и коды — как в ЛР8. Кто вызывает — пока заголовок `X-User-Id`.
+См. `docs/known-defects.md`. Регистрации и «забыли пароль» нет (вне рамок семестра). Запас под ВКР — `docs/project-proposal.md`, раздел 7.
 
-1. Создать базу приложения: `createdb lab_access`
-2. Строка подключения — локальный секрет, не в Git:
-   ```
-   cd backend
-   dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=lab_access;Username=postgres;Password=ВАШ_ПАРОЛЬ"
-   ```
-   Пароль — тот, что задали при установке PostgreSQL. В `appsettings.json` ключ пустой.
-3. Миграции (папка `backend/Migrations` в Git): `dotnet tool install --global dotnet-ef --version 8.*`, затем `dotnet ef database update`
-4. `dotnet run`
-
-> **Данные заявок теперь в PostgreSQL:** после перезапуска API заявка на месте. (В ЛР7–ЛР8 данные были в памяти и пропадали.)
-
-Отчёт: docs/reports/lab-10.md
-
-## ЛР11: вход и доступ
-
-Способ входа один: **HTTP cookie** (ASP.NET Core Cookie Authentication). Пароли в `users.password_hash` — hash `PasswordHasher` из ASP.NET Identity, не текст и не Base64.
-
-Учебные логины (пароль у всех `Passw0rd!`, учебный контур):
-
-| Логин | Роль |
-|---|---|
-| `student` | студент: создаёт заявку |
-| `head` | заведующий лабораторией: назначает инженера |
-| `engineer` | инженер: меняет статус своей заявки |
-| `engineer2` | второй инженер: для проверки 403 |
-
-- `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`. В Swagger: сначала `login`, дальше cookie отправляется сама.
-- Без входа любой запрос к заявкам → **401**. Чужая роль или чужая заявка → **403**. Заголовок `X-User-Id` больше не нужен.
-- Матрица «роль × действие»: `docs/role-matrix.md`.
-- Экран `/login` во Vue отправляет вход на сервер (CORS разрешён только для http://localhost:5173).
-
-Отчёт: docs/reports/lab-11.md
+Поставка — этот локальный контур (лекция 17), не облако.

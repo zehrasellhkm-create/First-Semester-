@@ -67,3 +67,24 @@ export async function mockCreate(body) {
   serverItems.push(created)
   return { ok: true, status: 201, data: { ...created } }
 }
+
+// Упрощённые PATCH для mock (без входа и прав — их проверяет только настоящий сервер)
+export async function mockAssign(id, assigneeUserId) {
+  await delay(300)
+  const item = serverItems.find((x) => x.id === id)
+  if (!item) return { ok: false, status: 404, data: { detail: `Заявка ${id} не найдена` } }
+  item.assigneeUserId = assigneeUserId
+  return { ok: true, status: 200, data: { ...item } }
+}
+
+export async function mockChangeStatus(id, status) {
+  await delay(300)
+  const item = serverItems.find((x) => x.id === id)
+  if (!item) return { ok: false, status: 404, data: { detail: `Заявка ${id} не найдена` } }
+  if (!item.assigneeUserId) {
+    return { ok: false, status: 409, data: { detail: 'Нельзя менять статус: исполнитель не назначен' } }
+  }
+  item.status = status
+  return { ok: true, status: 200, data: { ...item } }
+}
+

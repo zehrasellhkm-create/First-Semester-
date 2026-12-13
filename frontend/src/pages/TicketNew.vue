@@ -1,7 +1,9 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { createTicket, describeError } from '../api/tickets.js'
+import { getLaboratories } from '../api/lookup.js'
+import { currentUser } from '../authStore.js'
 
 const router = useRouter()
 
@@ -17,6 +19,17 @@ const form = ref({
 const errors = ref({ title: '', laboratoryId: '', description: '' })
 const serverError = ref('')
 const isSubmitting = ref(false)
+
+// Справочник лабораторий для выпадающего списка
+const laboratories = ref([])
+onMounted(async () => {
+  if (!currentUser.value) return
+  try {
+    laboratories.value = await getLaboratories()
+  } catch {
+    // если справочник не загрузился, можно ввести номер вручную
+  }
+})
 
 function validate() {
   const title = form.value.title.trim()
@@ -66,13 +79,25 @@ async function onCreate() {
 <template>
   <main>
     <h1>Новая заявка на допуск</h1>
+
+    <p v-if="!currentUser" class="error" role="alert">
+      Создавать заявки может только вошедший студент. <router-link to="/login">Войти</router-link>
+    </p>
+    <p v-else-if="currentUser.role !== 'Student'" class="error" role="alert">
+      Заявку создаёт студент. У вашей роли нет этого действия (сервер ответит 403).
+    </p>
+
     <form @submit.prevent="onCreate">
       <label for="title">Цель допуска, 5–80 символов</label>
       <input id="title" v-model="form.title" autofocus />
       <p v-if="errors.title" class="error">{{ errors.title }}</p>
 
-      <label for="laboratoryId">Номер лаборатории</label>
-      <input id="laboratoryId" type="number" v-model.number="form.laboratoryId" />
+      <label for="laboratoryId">Лаборатория</label>
+      <select v-if="laboratories.length" id="laboratoryId" v-model.number="form.laboratoryId">
+        <option :value="null" disabled>выберите лабораторию…</option>
+        <option v-for="lab in laboratories" :key="lab.id" :value="lab.id">{{ lab.name }}</option>
+      </select>
+      <input v-else id="laboratoryId" type="number" v-model.number="form.laboratoryId" />
       <p v-if="errors.laboratoryId" class="error">{{ errors.laboratoryId }}</p>
 
       <label for="description">Описание, 10–500 символов</label>
@@ -102,6 +127,7 @@ form button {
 }
 
 input,
+select,
 textarea {
   padding: 6px;
 }

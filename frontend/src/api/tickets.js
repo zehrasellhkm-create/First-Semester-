@@ -1,56 +1,36 @@
-import { mockGetAll, mockCreate } from './mockTickets.js'
+import { http, ApiError, describeError } from './http.js'
+import { mockGetAll, mockCreate, mockAssign, mockChangeStatus } from './mockTickets.js'
 
-// true: ответы даёт mockTickets.js; false: настоящий fetch на порт 5000
-const USE_MOCK = true
+export { ApiError, describeError }
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL
+// ЛР12: mock выключен. Переключатель — VITE_USE_MOCK в .env (true — учебный mock из ЛР6)
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
+
 const path = '/api/access-requests'
 
-// Ошибка, когда сервер ответил, но с кодом не 2xx (400, 500 и т. д.)
-export class ApiError extends Error {
-  constructor(status, data) {
-    super(`HTTP ${status}`)
-    this.status = status
-    this.data = data
-  }
-}
-
-async function request(method, body) {
-  if (USE_MOCK) {
-    const result = method === 'GET' ? await mockGetAll() : await mockCreate(body)
-    if (!result.ok) throw new ApiError(result.status, result.data)
-    return result.data
-  }
-
-  const options = { method }
-  if (body) {
-    options.headers = { 'Content-Type': 'application/json' }
-    options.body = JSON.stringify(body)
-  }
-
-  // Если ответа нет (сервер не запущен, сеть недоступна), fetch выбросит ошибку сам
-  const response = await fetch(baseUrl + path, options)
-  const data = await response.json().catch(() => null)
-
-  // 400 и 500 не попадают в catch: проверяем response.ok
-  if (!response.ok) throw new ApiError(response.status, data)
-  return data
+async function fromMock(promise) {
+  const result = await promise
+  if (!result.ok) throw new ApiError(result.status, result.data)
+  return result.data
 }
 
 export function getTickets() {
-  return request('GET')
+  return USE_MOCK ? fromMock(mockGetAll()) : http('GET', path)
 }
 
 export function createTicket(body) {
-  return request('POST', body)
+  return USE_MOCK ? fromMock(mockCreate(body)) : http('POST', path, body)
 }
 
-// Разные тексты для разных отказов
-export function describeError(err) {
-  if (err instanceof ApiError) {
-    if (err.status === 400) return 'Проверьте поля'
-    if (err.status >= 500) return 'Сервер не смог обработать запрос'
-    return `Запрос отклонён (код ${err.status})`
-  }
-  return 'Нет связи с сервером'
+// Два разных PATCH: назначение и смена статуса
+export function assignTicket(id, assigneeUserId) {
+  return USE_MOCK
+    ? fromMock(mockAssign(id, assigneeUserId))
+    : http('PATCH', `${path}/${id}/assignee`, { assigneeUserId })
+}
+
+export function changeTicketStatus(id, status) {
+  return USE_MOCK
+    ? fromMock(mockChangeStatus(id, status))
+    : http('PATCH', `${path}/${id}/status`, { status })
 }
