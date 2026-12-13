@@ -103,3 +103,31 @@ dotnet run
 
 Отчёт: docs/reports/lab-07.md
 
+## ЛР8: REST заявок на допуск
+
+Запуск как в ЛР7: `cd backend`, `dotnet run`. Базовый адрес: **http://localhost:5000**, Swagger: http://localhost:5000/swagger.
+
+Имена из ЛР2 (docs/api-contract.md): ресурс `/api/access-requests`, справочник `laboratoryId`.
+
+| Метод и путь | Успех | Отказы |
+|---|---|---|
+| `POST /api/access-requests` | 201: `id`, `number`, `status: New` | 400 |
+| `GET /api/access-requests` | 200, массив или `[]` | — |
+| `GET /api/access-requests/{id}` | 200 | 404 |
+| `PATCH /api/access-requests/{id}/assignee` | 200 | 400, 404, 409 |
+| `PATCH /api/access-requests/{id}/status` | 200 | 400, 404, 409 |
+
+DELETE нет. Назначение и смена статуса — два разных PATCH.
+
+- Поля создания: `title` 5–80, `description` 10–500, `laboratoryId` целое > 0. `id`, `number`, `status: New` и пустого исполнителя задаёт сервер.
+- **Кто вызывает:** заголовок `X-User-Id` (настоящий вход в ЛР11). Статус меняет только назначенный исполнитель: `X-User-Id` = `assigneeUserId`.
+- Правила процесса (409): нельзя менять статус без исполнителя; чужой инженер не меняет статус; переходы только New → InProgress → Closed, а также New/InProgress → Cancelled; нельзя назначить исполнителя закрытой или отменённой заявке.
+- Ошибки одним видом JSON (ProblemDetails). При неожиданном сбое клиент получает 500 без stack trace, на сервере пишется одна строка лога: `CreateAccessRequest failed; laboratoryId=2; error=InvalidOperationException`.
+- Учебный сбой для проверки лога: в `backend/appsettings.Development.json` поставить `"SimulateCreateFailure": true`, перезапустить сервер, сделать успешный POST. После проверки вернуть `false`.
+
+> **Данные заявок пока в памяти, после перезапуска пропадут.**
+
+**Коллекция запросов:** `docs/api-collection/access-requests.postman_collection.json`. Postman → Import → выбрать файл → Run collection. Базовый URL — переменная `baseUrl` = `http://localhost:5000`. Запускать по порядку на только что запущенном сервере. Те же запросы есть в `backend/LabAccess.Api.http`.
+
+Отчёт: docs/reports/lab-08.md
+
