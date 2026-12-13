@@ -3,13 +3,21 @@
 ### Liveness: процесс запущен и отвечает
 GET {{host}}/health
 
-### Список заявок из PostgreSQL (200, [] если пусто)
-GET {{host}}/api/access-requests
-
-### Создать заявку (201). X-User-Id: 1 — учебный студент
+### Создать без входа (401)
 POST {{host}}/api/access-requests
 Content-Type: application/json
-X-User-Id: 1
+
+{ "title": "Допуск к стенду", "laboratoryId": 2, "description": "Нужен допуск на 3 занятия" }
+
+### Вход студента (cookie сохраняется)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "login": "student", "password": "Passw0rd!" }
+
+### Создать заявку (201)
+POST {{host}}/api/access-requests
+Content-Type: application/json
 
 {
   "title": "Допуск к стенду по микроконтроллерам",
@@ -17,21 +25,50 @@ X-User-Id: 1
   "description": "Нужен допуск на 3 занятия для выполнения ЛР"
 }
 
-### Одна заявка (после рестарта API — та же)
-GET {{host}}/api/access-requests/1
+### Короткий title (400)
+POST {{host}}/api/access-requests
+Content-Type: application/json
+
+{ "title": "abc", "laboratoryId": 2, "description": "Нужен допуск на 3 занятия для выполнения ЛР" }
+
+### Список (200)
+GET {{host}}/api/access-requests
 
 ### Несуществующий id (404)
 GET {{host}}/api/access-requests/999999
 
-### Назначить инженера (id 3)
+### Вход заведующего
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "login": "head", "password": "Passw0rd!" }
+
+### Назначить инженера engineer (id 3)
 PATCH {{host}}/api/access-requests/1/assignee
 Content-Type: application/json
 
 { "assigneeUserId": 3 }
 
-### Назначенный инженер берёт в работу (200)
+### Вход чужого инженера
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "login": "engineer2", "password": "Passw0rd!" }
+
+### Чужая заявка (403)
 PATCH {{host}}/api/access-requests/1/status
 Content-Type: application/json
-X-User-Id: 3
+
+{ "status": "InProgress" }
+
+### Вход назначенного инженера
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "login": "engineer", "password": "Passw0rd!" }
+
+### В работу (200)
+PATCH {{host}}/api/access-requests/1/status
+Content-Type: application/json
 
 { "status": "InProgress" }

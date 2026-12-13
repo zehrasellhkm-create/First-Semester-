@@ -166,3 +166,23 @@ psql -d lab_access_sql -f db/queries.sql
 > **Данные заявок теперь в PostgreSQL:** после перезапуска API заявка на месте. (В ЛР7–ЛР8 данные были в памяти и пропадали.)
 
 Отчёт: docs/reports/lab-10.md
+
+## ЛР11: вход и доступ
+
+Способ входа один: **HTTP cookie** (ASP.NET Core Cookie Authentication). Пароли в `users.password_hash` — hash `PasswordHasher` из ASP.NET Identity, не текст и не Base64.
+
+Учебные логины (пароль у всех `Passw0rd!`, учебный контур):
+
+| Логин | Роль |
+|---|---|
+| `student` | студент: создаёт заявку |
+| `head` | заведующий лабораторией: назначает инженера |
+| `engineer` | инженер: меняет статус своей заявки |
+| `engineer2` | второй инженер: для проверки 403 |
+
+- `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`. В Swagger: сначала `login`, дальше cookie отправляется сама.
+- Без входа любой запрос к заявкам → **401**. Чужая роль или чужая заявка → **403**. Заголовок `X-User-Id` больше не нужен.
+- Матрица «роль × действие»: `docs/role-matrix.md`.
+- Экран `/login` во Vue отправляет вход на сервер (CORS разрешён только для http://localhost:5173).
+
+Отчёт: docs/reports/lab-11.md

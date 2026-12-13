@@ -1,5 +1,8 @@
 using LabAccess.Api.Data;
+using LabAccess.Api.Models;
 using LabAccess.Api.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -49,6 +52,9 @@ builder.Services.AddControllers()
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
 // Ошибки одним видом JSON: стандартный ProblemDetails
 builder.Services.AddProblemDetails();
 
@@ -60,9 +66,46 @@ builder.Services.Configure<TrainingOptions>(builder.Configuration.GetSection("Tr
 var connectionString = builder.Configuration.GetConnectionString("Default");
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 
-// Сервис — scoped: на каждый запрос свой AppDbContext.
-// Регистрирую TicketService, чтобы контроллер не делал new.
+// Сервисы — scoped: на каждый запрос свой AppDbContext.
+// Регистрирую TicketService в DI, чтобы контроллер не делал new.
 builder.Services.AddScoped<TicketService>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+
+// ЛР11: вход через HTTP cookie (один способ, без JWT)
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "lab_access_auth";
+        options.Cookie.HttpOnly = true;                 // JavaScript не читает cookie
+        options.Cookie.SameSite = SameSiteMode.Lax;     // localhost:5173 и localhost:5000 — один сайт
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+        // API, а не сайт: вместо редиректа на страницу входа отвечаем кодом
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;   // не вошёл
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;      // вошёл, но нельзя
+            return Task.CompletedTask;
+        };
+    });
+builder.Services.AddAuthorization();
+
+// ЛР12: CORS. Ответы API может читать только клиент Vue с http://localhost:5173 (не "*").
+// AllowCredentials — чтобы браузер присылал cookie входа.
+var frontendOrigin = builder.Configuration["Frontend:Origin"] ?? "http://localhost:5173";
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy => policy
+        .WithOrigins(frontendOrigin)
+        .AllowAnyHeader()
+        .AllowAnyMethod()
+        .AllowCredentials());
+});
 
 var app = builder.Build();
 
@@ -73,8 +116,8 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 // Любое необработанное исключение -> безопасный 500 ProblemDetails без stack trace
-// (в том числе в Development, чтобы клиент никогда не видел стек)
 app.UseExceptionHandler();
+// 401/403 без тела -> тоже ProblemDetails
 app.UseStatusCodePages();
 
 // Swagger только в режиме разработки
@@ -83,6 +126,10 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+app.UseCors("Frontend");
+app.UseAuthentication();
+app.UseAuthorization();
 
 // Служебные адреса (Minimal API). Заявки — только через контроллеры.
 

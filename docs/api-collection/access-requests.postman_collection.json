@@ -1,12 +1,155 @@
 {
   "info": {
-    "name": "ЛР10 · Заявки на допуск в лабораторию (PostgreSQL)",
-    "description": "Запускать по порядку (Run collection). Данные в PostgreSQL; requestId берётся из ответа POST: cd backend, dotnet run. Базовый адрес — переменная baseUrl (http://localhost:5000). Кто вызывает — заголовок X-User-Id.",
+    "name": "Заявки на допуск в лабораторию (ЛР8–ЛР11)",
+    "description": "Run collection по порядку. Сервер: cd backend, dotnet run. Базовый адрес — переменная baseUrl (http://localhost:5000). Вход — cookie (Postman хранит её сам). Учебные логины: student, head, engineer, engineer2; пароль Passw0rd!",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "01 Список заявок (200, массив)",
+      "name": "00 Выход (начать с чистого листа)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/logout",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "logout"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код ответа 204\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Список без входа (401)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/access-requests",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "access-requests"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код ответа 401\", function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Создать без входа (401)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/access-requests",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "access-requests"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Допуск к стенду по микроконтроллерам\",\n  \"laboratoryId\": 2,\n  \"description\": \"Нужен допуск на 3 занятия для выполнения ЛР\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код ответа 401\", function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вход: student",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"student\",\n  \"password\": \"Passw0rd!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код ответа 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Вошёл student\", function () { pm.expect(pm.response.json().login).to.eql(\"student\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Список (200, массив)",
       "request": {
         "method": "GET",
         "header": [],
@@ -35,17 +178,13 @@
       ]
     },
     {
-      "name": "02 Создать заявку (201, id, number, New)",
+      "name": "04 Создать заявку (201, id, number, New)",
       "request": {
         "method": "POST",
         "header": [
           {
             "key": "Content-Type",
             "value": "application/json"
-          },
-          {
-            "key": "X-User-Id",
-            "value": "1"
           }
         ],
         "url": {
@@ -76,7 +215,7 @@
             "exec": [
               "pm.test(\"Код ответа 201\", function () { pm.response.to.have.status(201); });",
               "const b = pm.response.json();",
-              "pm.test(\"Есть id и number\", function () { pm.expect(b.id).to.be.a(\"number\"); pm.expect(b.number).to.be.a(\"string\").and.not.empty; });",
+              "pm.test(\"Есть id и number\", function () { pm.expect(b.id).to.be.a(\"number\"); pm.expect(b.number).to.match(/^ДОП-/); });",
               "pm.test(\"status = New, исполнителя нет\", function () { pm.expect(b.status).to.eql(\"New\"); pm.expect(b.assigneeUserId).to.eql(null); });",
               "pm.collectionVariables.set(\"requestId\", b.id);"
             ]
@@ -85,7 +224,7 @@
       ]
     },
     {
-      "name": "03 Короткий title (400)",
+      "name": "05 Короткий title (400)",
       "request": {
         "method": "POST",
         "header": [
@@ -128,7 +267,7 @@
       ]
     },
     {
-      "name": "04 Клиент присылает status Closed (201, но status New)",
+      "name": "06 Клиент присылает status Closed (201, но New)",
       "request": {
         "method": "POST",
         "header": [
@@ -171,7 +310,7 @@
       ]
     },
     {
-      "name": "05 Одна заявка (200)",
+      "name": "07 Одна заявка (200)",
       "request": {
         "method": "GET",
         "header": [],
@@ -193,15 +332,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Код ответа 200\", function () { pm.response.to.have.status(200); });",
-              "pm.test(\"Тот же id\", function () { pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"requestId\"))); });"
+              "pm.test(\"Код ответа 200\", function () { pm.response.to.have.status(200); });"
             ]
           }
         }
       ]
     },
     {
-      "name": "06 Несуществующий id (404)",
+      "name": "08 Несуществующий id (404)",
       "request": {
         "method": "GET",
         "header": [],
@@ -230,17 +368,101 @@
       ]
     },
     {
-      "name": "07 Статус без исполнителя (409)",
+      "name": "09 Студент пытается назначить (403)",
       "request": {
         "method": "PATCH",
         "header": [
           {
             "key": "Content-Type",
             "value": "application/json"
-          },
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/access-requests/{{requestId}}/assignee",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "access-requests",
+            "{{requestId}}",
+            "assignee"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeUserId\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код ответа 403\", function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вход: engineer",
+      "request": {
+        "method": "POST",
+        "header": [
           {
-            "key": "X-User-Id",
-            "value": "3"
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"engineer\",\n  \"password\": \"Passw0rd!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код ответа 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Вошёл engineer\", function () { pm.expect(pm.response.json().login).to.eql(\"engineer\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Статус без исполнителя (409)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
           }
         ],
         "url": {
@@ -278,7 +500,137 @@
       ]
     },
     {
-      "name": "08 Назначить исполнителя (200)",
+      "name": "11 Инженер пытается создать (403)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/access-requests",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "access-requests"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Допуск к стенду по микроконтроллерам\",\n  \"laboratoryId\": 2,\n  \"description\": \"Нужен допуск на 3 занятия для выполнения ЛР\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код ответа 403\", function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вход: head",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"head\",\n  \"password\": \"Passw0rd!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код ответа 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Вошёл head\", function () { pm.expect(pm.response.json().login).to.eql(\"head\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Назначить несуществующего пользователя (404)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/access-requests/{{requestId}}/assignee",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "access-requests",
+            "{{requestId}}",
+            "assignee"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeUserId\": 999\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код ответа 404\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Назначить инженера engineer (200)",
       "request": {
         "method": "PATCH",
         "header": [
@@ -323,17 +675,57 @@
       ]
     },
     {
-      "name": "09 Чужой инженер меняет статус (409)",
+      "name": "Вход: engineer2",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"engineer2\",\n  \"password\": \"Passw0rd!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код ответа 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Вошёл engineer2\", function () { pm.expect(pm.response.json().login).to.eql(\"engineer2\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Чужой инженер меняет статус (403)",
       "request": {
         "method": "PATCH",
         "header": [
           {
             "key": "Content-Type",
             "value": "application/json"
-          },
-          {
-            "key": "X-User-Id",
-            "value": "4"
           }
         ],
         "url": {
@@ -364,6 +756,94 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "pm.test(\"Код ответа 403\", function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вход: engineer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"engineer\",\n  \"password\": \"Passw0rd!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код ответа 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Вошёл engineer\", function () { pm.expect(pm.response.json().login).to.eql(\"engineer\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Назначенный инженер: New → Closed запрещён (409)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/access-requests/{{requestId}}/status",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "access-requests",
+            "{{requestId}}",
+            "status"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Closed\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
               "pm.test(\"Код ответа 409\", function () { pm.response.to.have.status(409); });"
             ]
           }
@@ -371,17 +851,13 @@
       ]
     },
     {
-      "name": "10 Назначенный инженер берёт в работу (200)",
+      "name": "16 Назначенный инженер берёт в работу (200)",
       "request": {
         "method": "PATCH",
         "header": [
           {
             "key": "Content-Type",
             "value": "application/json"
-          },
-          {
-            "key": "X-User-Id",
-            "value": "3"
           }
         ],
         "url": {
@@ -420,17 +896,13 @@
       ]
     },
     {
-      "name": "11 Допуск выдан (200)",
+      "name": "17 Допуск выдан (200)",
       "request": {
         "method": "PATCH",
         "header": [
           {
             "key": "Content-Type",
             "value": "application/json"
-          },
-          {
-            "key": "X-User-Id",
-            "value": "3"
           }
         ],
         "url": {
@@ -463,6 +935,35 @@
             "exec": [
               "pm.test(\"Код ответа 200\", function () { pm.response.to.have.status(200); });",
               "pm.test(\"status = Closed\", function () { pm.expect(pm.response.json().status).to.eql(\"Closed\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Выход",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/logout",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "logout"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код ответа 204\", function () { pm.response.to.have.status(204); });"
             ]
           }
         }

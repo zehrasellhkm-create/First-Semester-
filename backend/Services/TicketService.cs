@@ -8,12 +8,9 @@ namespace LabAccess.Api.Services;
 
 // Сервис хранит правила процесса: что можно сделать с заявкой и что записать.
 // ЛР10: данные не в List<>, а в PostgreSQL через EF Core (AppDbContext).
-// Кто вызывает — пока заголовок X-User-Id (настоящий вход в ЛР11).
+// ЛР11: проверка «этот объект твой?» (403) тоже здесь.
 public class TicketService
 {
-    // До ЛР11 нет входа: если X-User-Id не передали, создателем считаем учебного студента (users.id = 1)
-    private const int DefaultCreatorId = 1;
-
     private readonly AppDbContext _db;
     private readonly TrainingOptions _training;
 
@@ -23,21 +20,35 @@ public class TicketService
         _training = training.Value;
     }
 
-    public async Task<IReadOnlyList<AccessRequestResponse>> GetAllAsync()
+    // Список: студент видит свои заявки, инженер — назначенные ему, заведующий — все (ФТ-2, ФТ-3, ФТ-5)
+    public async Task<IReadOnlyList<AccessRequestResponse>> GetAllAsync(CurrentUser user)
     {
-        // LINQ: _db.AccessRequests.OrderByDescending(x => x.CreatedAt)
-        // SQL:  SELECT ... FROM access_requests ORDER BY created_at DESC
-        var items = await _db.AccessRequests.AsNoTracking().OrderByDescending(x => x.CreatedAt).ToListAsync();
+        var query = _db.AccessRequests.AsNoTracking();
+
+        if (user.Role == UserRole.Student)
+            query = query.Where(x => x.CreatedByUserId == user.Id);
+        else if (user.Role == UserRole.Engineer)
+            query = query.Where(x => x.AssigneeUserId == user.Id);
+        // LINQ: query.Where(x => x.AssigneeUserId == 3)
+        // SQL:  SELECT ... FROM access_requests WHERE assignee_user_id = 3
+
+        var items = await query.OrderByDescending(x => x.CreatedAt).ToListAsync();
         return items.Select(AccessRequestResponse.From).ToList();
     }
 
-    public async Task<AccessRequestResponse?> GetByIdAsync(int id)
+    public async Task<ServiceResult<AccessRequestResponse>> GetByIdAsync(int id, CurrentUser user)
     {
         var item = await _db.AccessRequests.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
-        return item == null ? null : AccessRequestResponse.From(item);
+        if (item == null)
+            return ServiceResult<AccessRequestResponse>.NotFound($"Заявка {id} не найдена");
+
+        if (!CanSee(item, user))
+            return ServiceResult<AccessRequestResponse>.Forbidden("Это не ваша заявка");
+
+        return ServiceResult<AccessRequestResponse>.Ok(AccessRequestResponse.From(item));
     }
 
-    public async Task<ServiceResult<AccessRequestResponse>> CreateAsync(CreateAccessRequestRequest dto, int? currentUserId)
+    public async Task<ServiceResult<AccessRequestResponse>> CreateAsync(CreateAccessRequestRequest dto, CurrentUser user)
     {
         // Длину проверяем после trim: "    abc    " — это тоже короткая тема
         var title = dto.Title!.Trim();
@@ -50,10 +61,6 @@ public class TicketService
         var laboratoryId = dto.LaboratoryId!.Value;
         if (!await _db.Laboratories.AnyAsync(x => x.Id == laboratoryId))
             return ServiceResult<AccessRequestResponse>.Invalid($"Лаборатории с id {laboratoryId} нет");
-
-        var creatorId = currentUserId ?? DefaultCreatorId;
-        if (!await _db.Users.AnyAsync(x => x.Id == creatorId))
-            return ServiceResult<AccessRequestResponse>.Invalid($"Пользователя с id {creatorId} нет");
 
         // Учебный сбой для скрина лога (только Development, флаг в appsettings.Development.json)
         if (_training.SimulateCreateFailure)
@@ -69,7 +76,7 @@ public class TicketService
             LaboratoryId = laboratoryId,
             Status = AccessRequestStatus.New,   // всегда New, клиент статус не задаёт
             CreatedAt = DateTime.UtcNow,
-            CreatedByUserId = creatorId,
+            CreatedByUserId = user.Id,          // создатель — тот, кто вошёл
             AssigneeUserId = null               // исполнителя при создании нет
         };
 
@@ -90,7 +97,7 @@ public class TicketService
         return ServiceResult<AccessRequestResponse>.Ok(AccessRequestResponse.From(item));
     }
 
-    // Назначение исполнителя. Статус НЕ меняет (ФТ-4).
+    // Назначение исполнителя (делает заведующий). Статус НЕ меняет (ФТ-4).
     public async Task<ServiceResult<AccessRequestResponse>> AssignAsync(int id, int assigneeUserId)
     {
         var item = await _db.AccessRequests.FirstOrDefaultAsync(x => x.Id == id);
@@ -112,8 +119,8 @@ public class TicketService
         return ServiceResult<AccessRequestResponse>.Ok(AccessRequestResponse.From(item));
     }
 
-    // Смена статуса. Правила процесса (ФТ-6..ФТ-9) — здесь, в одном месте.
-    public async Task<ServiceResult<AccessRequestResponse>> ChangeStatusAsync(int id, string newStatus, int? currentUserId)
+    // Смена статуса (делает инженер). Правила процесса (ФТ-6..ФТ-9) — здесь, в одном месте.
+    public async Task<ServiceResult<AccessRequestResponse>> ChangeStatusAsync(int id, string newStatus, CurrentUser user)
     {
         if (!AccessRequestStatus.All.Contains(newStatus))
             return ServiceResult<AccessRequestResponse>.Invalid(
@@ -123,13 +130,13 @@ public class TicketService
         if (item == null)
             return ServiceResult<AccessRequestResponse>.NotFound($"Заявка {id} не найдена");
 
+        // Нельзя менять статус, пока исполнитель не назначен — правило процесса, 409
         if (item.AssigneeUserId == null)
             return ServiceResult<AccessRequestResponse>.Conflict("Нельзя менять статус: исполнитель не назначен");
 
-        // Статус меняет только назначенный инженер (X-User-Id = assigneeUserId).
-        // Чужой переход пока 409 (403 появится вместе со входом в ЛР11).
-        if (currentUserId != item.AssigneeUserId)
-            return ServiceResult<AccessRequestResponse>.Conflict("Статус может менять только назначенный исполнитель");
+        // Проверка чужого id: исполнитель этой строки == текущий пользователь, иначе 403 (ФТ-9)
+        if (item.AssigneeUserId != user.Id)
+            return ServiceResult<AccessRequestResponse>.Forbidden("Статус может менять только назначенный исполнитель");
 
         if (!IsAllowedTransition(item.Status, newStatus))
             return ServiceResult<AccessRequestResponse>.Conflict($"Переход {item.Status} → {newStatus} запрещён");
@@ -146,6 +153,14 @@ public class TicketService
         (AccessRequestStatus.InProgress, AccessRequestStatus.Closed) => true,
         (AccessRequestStatus.New, AccessRequestStatus.Cancelled) => true,
         (AccessRequestStatus.InProgress, AccessRequestStatus.Cancelled) => true,
+        _ => false
+    };
+
+    private static bool CanSee(AccessRequest item, CurrentUser user) => user.Role switch
+    {
+        UserRole.Head => true,
+        UserRole.Student => item.CreatedByUserId == user.Id,
+        UserRole.Engineer => item.AssigneeUserId == user.Id,
         _ => false
     };
 }

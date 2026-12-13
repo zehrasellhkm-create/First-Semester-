@@ -96,3 +96,11 @@
 - метода DELETE;
 - одного общего PATCH для назначения и статуса;
 - путей вида `/create`.
+
+## Дополнение ЛР11: вход и права
+
+Вход — HTTP cookie: `POST /api/auth/login` (`login`, `password`) → 200 и cookie; `POST /api/auth/logout` → 204; `GET /api/auth/me` → кто вошёл.
+
+Все запросы к `/api/access-requests` требуют входа: без него **401**. Создаёт студент, назначает заведующий, статус меняет только назначенный инженер; иначе **403**. Матрица — [role-matrix.md](role-matrix.md).
+
+Справочники для экранов: `GET /api/laboratories`, `GET /api/engineers` (заведующий).
