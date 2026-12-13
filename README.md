@@ -39,6 +39,8 @@ dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Da
 
 `user-secrets` хранится вне репозитория (в профиле пользователя). В `appsettings.json` ключ `ConnectionStrings:Default` пустой.
 
+Пример формата строки подключения без пароля — `backend/appsettings.Development.json.example`. Настоящий пароль в файлы репозитория не пишем: значение задаётся только через user-secrets.
+
 ### 3. Миграции (таблицы, справочник лабораторий, учебные пользователи)
 
 Один раз установить инструмент: `dotnet tool install --global dotnet-ef --version 8.*`
