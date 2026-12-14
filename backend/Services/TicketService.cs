@@ -3,6 +3,7 @@ using LabAccess.Api.Dtos;
 using LabAccess.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace LabAccess.Api.Services;
 
@@ -68,9 +69,9 @@ public class TicketService
 
         var item = new AccessRequest
         {
-            // Номер зависит от id, а id выдаёт база. Сначала временный уникальный номер,
-            // после сохранения — человеческий ДОП-<100 + id>.
-            Number = "tmp-" + Guid.NewGuid().ToString("N"),
+            // Номер зависит от id, а id выдаёт база. Сначала временный уникальный номер
+            // (ровно 20 символов — помещается в varchar(20)), после сохранения — ДОП-<100 + id>.
+            Number = "tmp-" + Guid.NewGuid().ToString("N")[..16],
             Title = title,
             Description = description,
             LaboratoryId = laboratoryId,
@@ -88,9 +89,10 @@ public class TicketService
             item.Number = $"ДОП-{100 + item.Id}";
             await _db.SaveChangesAsync();
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            // Номер повторился (UNIQUE) — это конфликт, а не необработанная ошибка 500
+            // Номер повторился (UNIQUE) — это конфликт, а не необработанная ошибка 500.
+            // Любая другая ошибка базы не маскируется под 409: она уходит в лог и даёт безопасный 500.
             return ServiceResult<AccessRequestResponse>.Conflict("Заявка с таким номером уже существует");
         }
 
