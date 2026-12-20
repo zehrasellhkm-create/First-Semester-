@@ -75,7 +75,7 @@ public class TicketService
             Title = title,
             Description = description,
             LaboratoryId = laboratoryId,
-            Status = AccessRequestStatus.New,   // всегда New, клиент статус не задаёт
+            StatusId = StatusIds.New,           // всегда New, клиент статус не задаёт
             CreatedAt = DateTime.UtcNow,
             CreatedByUserId = user.Id,          // создатель — тот, кто вошёл
             AssigneeUserId = null               // исполнителя при создании нет
@@ -109,10 +109,10 @@ public class TicketService
         var assignee = await _db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == assigneeUserId);
         if (assignee == null)
             return ServiceResult<AccessRequestResponse>.NotFound($"Пользователь {assigneeUserId} не найден");
-        if (assignee.Role != UserRole.Engineer)
+        if (assignee.RoleId != RoleIds.Engineer)
             return ServiceResult<AccessRequestResponse>.Conflict("Исполнителем можно назначить только инженера");
 
-        if (item.Status is AccessRequestStatus.Closed or AccessRequestStatus.Cancelled)
+        if (item.StatusId is StatusIds.Closed or StatusIds.Cancelled)
             return ServiceResult<AccessRequestResponse>.Conflict(
                 "Нельзя назначить исполнителя: заявка уже закрыта или отменена");
 
@@ -140,10 +140,11 @@ public class TicketService
         if (item.AssigneeUserId != user.Id)
             return ServiceResult<AccessRequestResponse>.Forbidden("Статус может менять только назначенный исполнитель");
 
-        if (!IsAllowedTransition(item.Status, newStatus))
-            return ServiceResult<AccessRequestResponse>.Conflict($"Переход {item.Status} → {newStatus} запрещён");
+        var currentStatus = Lookup.StatusCode(item.StatusId);
+        if (!IsAllowedTransition(currentStatus, newStatus))
+            return ServiceResult<AccessRequestResponse>.Conflict($"Переход {currentStatus} → {newStatus} запрещён");
 
-        item.Status = newStatus;
+        item.StatusId = Lookup.StatusId(newStatus);
         await _db.SaveChangesAsync();
         return ServiceResult<AccessRequestResponse>.Ok(AccessRequestResponse.From(item));
     }

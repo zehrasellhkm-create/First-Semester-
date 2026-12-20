@@ -38,7 +38,7 @@ public class LookupController : ControllerBase
     [ProducesResponseType(typeof(IEnumerable<LookupItem>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<LookupItem>>> GetEngineers()
     {
-        var items = await _db.Users.AsNoTracking().Where(x => x.Role == UserRole.Engineer).OrderBy(x => x.Id)
+        var items = await _db.Users.AsNoTracking().Where(x => x.RoleId == RoleIds.Engineer).OrderBy(x => x.Id)
             .Select(x => new LookupItem { Id = x.Id, Name = x.FullName })
             .ToListAsync();
         return Ok(items);

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using LabAccess.Api.Dtos;
+using LabAccess.Api.Models;
 using LabAccess.Api.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -37,13 +38,13 @@ public class AuthController : ControllerBase
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.Login),
-            new(ClaimTypes.Role, user.Role),
+            new(ClaimTypes.Role, Lookup.RoleCode(user.RoleId)),   // код роли из справочника roles
             new("full_name", user.FullName)
         };
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
 
-        return Ok(new CurrentUserResponse { Id = user.Id, Login = user.Login, FullName = user.FullName, Role = user.Role });
+        return Ok(new CurrentUserResponse { Id = user.Id, Login = user.Login, FullName = user.FullName, Role = Lookup.RoleCode(user.RoleId) });
     }
 
     // POST /api/auth/logout -> 204, cookie удалена

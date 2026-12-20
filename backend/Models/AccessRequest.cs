@@ -9,13 +9,13 @@ public class AccessRequest
     public string Title { get; set; } = "";
     public string Description { get; set; } = "";
     public int LaboratoryId { get; set; }
-    public string Status { get; set; } = AccessRequestStatus.New;
+    public int StatusId { get; set; }                // FK → statuses (Issue 9.3)
     public DateTime CreatedAt { get; set; }          // UTC, в базе timestamptz
     public int CreatedByUserId { get; set; }
     public int? AssigneeUserId { get; set; }         // NULL: исполнитель ещё не назначен
 }
 
-// Четыре статуса, написаны одинаково везде (C#, JSON, CHECK в PostgreSQL)
+// Коды четырёх статусов (statuses.code), одинаковые в C#, JSON и справочнике PostgreSQL
 public static class AccessRequestStatus
 {
     public const string New = "New";

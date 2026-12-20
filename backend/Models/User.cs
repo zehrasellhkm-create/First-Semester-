@@ -6,11 +6,11 @@ public class User
     public int Id { get; set; }
     public string Login { get; set; } = "";
     public string FullName { get; set; } = "";
-    public string Role { get; set; } = UserRole.Student;
+    public int RoleId { get; set; }                  // FK → roles (Issue 9.3)
     public string PasswordHash { get; set; } = "";
 }
 
-// Роли из ЛР1: студент создаёт, заведующий назначает, инженер меняет статус
+// Коды ролей из ЛР1 (roles.code): студент создаёт, заведующий назначает, инженер меняет статус
 public static class UserRole
 {
     public const string Student = "Student";

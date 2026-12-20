@@ -23,7 +23,7 @@ public class AccessRequestResponse
         Title = item.Title,
         LaboratoryId = item.LaboratoryId,
         Description = item.Description,
-        Status = item.Status,
+        Status = Lookup.StatusCode(item.StatusId),   // код из справочника statuses
         CreatedAt = item.CreatedAt,
         CreatedByUserId = item.CreatedByUserId,
         AssigneeUserId = item.AssigneeUserId

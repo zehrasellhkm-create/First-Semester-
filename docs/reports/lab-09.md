@@ -12,16 +12,17 @@
 
 ## 1. Цель
 
-Схема PostgreSQL под проект: три таблицы со связями (PK, FK), CHECK четырёх статусов, индексы, учебные данные во всех статусах и запросы с фильтром, сортировкой, JOIN и GROUP BY.
+Схема PostgreSQL под проект: таблицы со связями (PK, FK), справочники ролей и статусов (четыре статуса), индексы, учебные данные во всех статусах и запросы с фильтром, сортировкой, JOIN и GROUP BY.
 
 ## 2. Что сделали
 
 - `db/schema.sql`: таблицы `laboratories` (справочник), `users`, `access_requests` (главный объект). PK, FK `laboratory_id → laboratories`, `created_by_user_id` и `assignee_user_id → users`, `number UNIQUE`.
-- CHECK: `status IN ('New', 'InProgress', 'Closed', 'Cancelled')`, длины `title` 5–80 и `description` 10–500, роль пользователя.
-- Индексы: `access_requests_status_idx` (фильтр по статусу, GROUP BY), `access_requests_laboratory_id_idx` (JOIN и фильтр по лаборатории), `access_requests_assignee_user_id_idx` (список «назначенные мне»).
+- Справочники `roles` (Student, Head, Engineer) и `statuses` (New, InProgress, Closed, Cancelled); в `users` — `role_id`, в заявке — `status_id`, оба FK (Issue 9.3).
+- CHECK: длины `title` 5–80 и `description` 10–500.
+- Индексы: `access_requests_status_id_idx` (фильтр по статусу, GROUP BY), `users_role_id_idx` (JOIN users с roles), `access_requests_laboratory_id_idx` (JOIN и фильтр по лаборатории), `access_requests_assignee_user_id_idx` (список «назначенные мне»).
 - Повторный запуск: в начале `DROP TABLE IF EXISTS … CASCADE` только своих таблиц.
 - `db/seed.sql`: 3 лаборатории, 4 пользователя (студент, заведующий, 2 инженера), 6 заявок во всех четырёх статусах.
-- `db/queries.sql`: фильтр + сортировка, JOIN с названием лаборатории и ФИО исполнителя, GROUP BY по статусу, GROUP BY по лабораториям, проверка CHECK.
+- `db/queries.sql`: фильтр + сортировка, JOIN с названием лаборатории и ФИО исполнителя, GROUP BY по статусу, GROUP BY по лабораториям, проверка внешнего ключа.
 - Имена в snake_case, совпадают с JSON ЛР8 (`laboratoryId` ↔ `laboratory_id`, `assigneeUserId` ↔ `assignee_user_id`).
 
 ## 3. Доказательство успеха
@@ -82,7 +83,7 @@ psql -d lab_access_sql -f db/queries.sql
 
 | Что сделали неверно | Ожидание | Факт |
 |---|---|---|
-| `INSERT … status = 'Done'` (запрос 5, внутри `BEGIN … ROLLBACK`) | отказ по CHECK | `ERROR: new row for relation "access_requests" violates check constraint "access_requests_status_check"` |
+| `INSERT … status_id = 99` (запрос 5, внутри `BEGIN … ROLLBACK`) | отказ по внешнему ключу | `ERROR: insert or update on table "access_requests" violates foreign key constraint "access_requests_status_id_fkey"` |
 
 ## 5. Что осталось на следующую работу
 
@@ -95,6 +96,6 @@ psql -d lab_access_sql -f db/queries.sql
 
 ## Вопросы защиты
 
-- **Зачем индекс по статусу?** Список и сводка часто фильтруют `WHERE status = 'New'` и группируют по статусу. Индекс находит такие строки без полного просмотра таблицы.
+- **Зачем индекс по статусу?** Список и сводка часто фильтруют по `status_id` и группируют по статусу. Индекс находит такие строки без полного просмотра таблицы.
 - **Почему название лаборатории не хранят текстом в заявке?** 3НФ: название один раз в `laboratories`, в заявке `laboratory_id`. Нет дублей и расхождений, переименование — одна строка.
 - **Чем JOIN отличается от GROUP BY?** JOIN соединяет строки двух таблиц (заявка + её лаборатория). GROUP BY сворачивает строки в группы и считает агрегат (сколько заявок в каждом статусе).
