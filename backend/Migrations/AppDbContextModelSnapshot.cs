@@ -59,11 +59,9 @@ namespace LabAccess.Api.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("number");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("status");
+                    b.Property<int>("StatusId")
+                        .HasColumnType("integer")
+                        .HasColumnName("status_id");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -84,14 +82,12 @@ namespace LabAccess.Api.Migrations
                     b.HasIndex("Number")
                         .IsUnique();
 
-                    b.HasIndex("Status")
-                        .HasDatabaseName("access_requests_status_idx");
+                    b.HasIndex("StatusId")
+                        .HasDatabaseName("access_requests_status_id_idx");
 
                     b.ToTable("access_requests", null, t =>
                         {
                             t.HasCheckConstraint("access_requests_description_check", "char_length(description) >= 10");
-
-                            t.HasCheckConstraint("access_requests_status_check", "status IN ('New', 'InProgress', 'Closed', 'Cancelled')");
 
                             t.HasCheckConstraint("access_requests_title_check", "char_length(title) >= 5");
                         });
@@ -137,6 +133,110 @@ namespace LabAccess.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LabAccess.Api.Models.Role", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("roles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "Student",
+                            Name = "Студент"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "Head",
+                            Name = "Заведующий"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "Engineer",
+                            Name = "Инженер"
+                        });
+                });
+
+            modelBuilder.Entity("LabAccess.Api.Models.Status", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("statuses", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "New",
+                            Name = "Новая"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "InProgress",
+                            Name = "В работе"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "Closed",
+                            Name = "Закрыта"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Code = "Cancelled",
+                            Name = "Отменена"
+                        });
+                });
+
             modelBuilder.Entity("LabAccess.Api.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -164,21 +264,19 @@ namespace LabAccess.Api.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("password_hash");
 
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("role");
+                    b.Property<int>("RoleId")
+                        .HasColumnType("integer")
+                        .HasColumnName("role_id");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Login")
                         .IsUnique();
 
-                    b.ToTable("users", null, t =>
-                        {
-                            t.HasCheckConstraint("users_role_check", "role IN ('Student', 'Head', 'Engineer')");
-                        });
+                    b.HasIndex("RoleId")
+                        .HasDatabaseName("users_role_id_idx");
+
+                    b.ToTable("users", (string)null);
 
                     b.HasData(
                         new
@@ -187,7 +285,7 @@ namespace LabAccess.Api.Migrations
                             FullName = "Студент Иванов И. И.",
                             Login = "student",
                             PasswordHash = "AQAAAAIAAYagAAAAEIviXvj+GqC7s/qqrmJ1SaIZo/IXELbOGpynV/zMXwID8mKn8EzVMn7tEjDMGazMMQ==",
-                            Role = "Student"
+                            RoleId = 1
                         },
                         new
                         {
@@ -195,7 +293,7 @@ namespace LabAccess.Api.Migrations
                             FullName = "Заведующий Петров П. П.",
                             Login = "head",
                             PasswordHash = "AQAAAAIAAYagAAAAEAYfCg81ASCiboNyW52a8MQvi2KP4Ge5vwXO3DXEhB/dC94NOZd2/BcXF1TOmEIxvA==",
-                            Role = "Head"
+                            RoleId = 2
                         },
                         new
                         {
@@ -203,7 +301,7 @@ namespace LabAccess.Api.Migrations
                             FullName = "Инженер Сидоров С. С.",
                             Login = "engineer",
                             PasswordHash = "AQAAAAIAAYagAAAAECu//Fd2lKfJo2ixuYziUW7nsaateDvUYEW+9/T12uvoLiTJ1+9GqycQOSkNRI41+g==",
-                            Role = "Engineer"
+                            RoleId = 3
                         },
                         new
                         {
@@ -211,7 +309,7 @@ namespace LabAccess.Api.Migrations
                             FullName = "Инженер Кузнецов К. К.",
                             Login = "engineer2",
                             PasswordHash = "AQAAAAIAAYagAAAAEJx3bB5Dq+1zEw4XHgI2XmcugXAbvExVEolGQSvpGve6T1nnUSd0VsV4MWPak/mpTQ==",
-                            Role = "Engineer"
+                            RoleId = 3
                         });
                 });
 
@@ -231,6 +329,21 @@ namespace LabAccess.Api.Migrations
                     b.HasOne("LabAccess.Api.Models.Laboratory", null)
                         .WithMany()
                         .HasForeignKey("LaboratoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LabAccess.Api.Models.Status", null)
+                        .WithMany()
+                        .HasForeignKey("StatusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LabAccess.Api.Models.User", b =>
+                {
+                    b.HasOne("LabAccess.Api.Models.Role", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
